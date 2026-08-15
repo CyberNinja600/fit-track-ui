@@ -1,58 +1,107 @@
 export const ROUTES = {
-  HOME: '/',
+  LANDING: '/',
   LOGIN: '/login',
   REGISTER: '/register',
-  DASHBOARD: '/dashboard',
-  PROGRAMS: '/programs',
-  PROGRAM_DETAIL: '/programs/:id',
-  CREATE_PROGRAM: '/programs/create',
-  EDIT_PROGRAM: '/programs/:id/edit',
-  PROGRAM_CALENDAR: '/programs/:id/calendar',
-  PROFILE: '/profile',
+  DASHBOARD: '/home',
+  PROGRAMS: '/home/programs',
+  PROGRAM_DETAIL: '/home/programs/:id',
+  CREATE_PROGRAM: '/home/programs/create',
+  EDIT_PROGRAM: '/home/programs/:id/edit',
+  ASSIGN_ROLES: '/home/assign-roles',
+  ASSIGN_USER_ROLES: '/home/assign-roles/:id',
+  PROFILE: '/home/profile',
+  MASTER_LOGIN: '/home/master-login',
+  SERVICE_PROVIDERS: '/home/service-providers',
+  STAFF: '/home/staff',
+  MEMBERS: '/home/members',
+  ROLE_TEMPLATES: '/home/role-templates',
+  PROVIDER_SETTINGS: '/home/provider-settings',
   NOT_FOUND: '*',
 }
 
 export const API_ENDPOINTS = {
   // Auth
   LOGIN: '/auth/login',
+  LOGIN_LOOKUP: '/auth/lookup',
   REGISTER: '/auth/register',
   LOGOUT: '/auth/logout',
   REFRESH: '/auth/refresh',
-  ME: '/auth/me',
+  ME: '/auth/user',
+
+  // Master Login
+  MASTER_LOGIN: '/master-login',
 
   // Programs
-  PROGRAMS: '/programs',
-  PROGRAM_DETAIL: (id: string) => `/programs/${id}`,
-  JOIN_PROGRAM: (id: string) => `/programs/${id}/join`,
-  LEAVE_PROGRAM: (id: string) => `/programs/${id}/leave`,
-  PROGRAM_MEMBERS: (id: string) => `/programs/${id}/members`,
+  PROGRAMS: '/program',
+  PROGRAM_DETAILS: '/program-details',
 
-  // Calendar
-  WEEKS: (programId: string) => `/programs/${programId}/weeks`,
-  WEEK_DETAIL: (programId: string, weekId: string) => `/programs/${programId}/weeks/${weekId}`,
-  DAYS: (programId: string, weekId: string) => `/programs/${programId}/weeks/${weekId}/days`,
-  DAY_DETAIL: (programId: string, weekId: string, dayId: string) => `/programs/${programId}/weeks/${weekId}/days/${dayId}`,
+  // Service Providers
+  SERVICE_PROVIDERS: '/service-providers',
 
-  // Tasks
-  TASKS: (dayId: string) => `/tasks?dayId=${dayId}`,
-  TASK_DETAIL: (id: string) => `/tasks/${id}`,
-  TOGGLE_TASK: (id: string) => `/tasks/${id}/complete`,
+  // FitTrack Users
+  FITTRACK_USERS: '/fittrack-users',
 
-  // Dashboard
-  DASHBOARD_DATA: '/dashboard',
+  // Staff
+  STAFF: '/staff',
+
+  // Provider Config
+  PROVIDER_CONFIG: (id: string) => `/provider-config/${id}`,
+
+  // Members
+  MEMBERS: '/members',
+  ADD_TO_PROVIDER: '/members/add-to-provider',
+  REMOVE_FROM_PROVIDER: '/members/remove-from-provider',
+  ASSIGN_TRAINER: '/members/assign-trainer',
+
+  // Trainer
+  ASSIGN_PROGRAM: '/trainer/assign-program',
+  ASSIGN_SUB_TRAINER: '/trainer/assign-sub-trainer',
+
+  // Lists
+  PROGRAM_LIST: '/programs',
+  ENROLLMENTS: '/program-details/list',
+  TRAINERS: '/trainers',
+
+  // Role Templates
+  ROLE_TEMPLATES: '/role-templates',
 }
 
-export const DAYS_OF_WEEK = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] as const
+/** Roles assignable to service provider staff. Mirrors Role::REGULAR_ROLES in the API. */
+export const STAFF_ROLES = [
+  'Provider Admin',
+  'Create Staff',
+  'Assign User Role',
+  'Role Template',
+  'Reset User Password',
+  'Lock Unlock User',
+  'Provider Config',
+  'Member Admin',
+  'Create Member',
+  'Add Member',
+  'Remove Member',
+  'Assign Trainer',
+  'Trainer',
+  'Assign Program',
+  'Assign Sub Trainer',
+  'Program',
+] as const
 
 export const STORAGE_KEYS = {
   ACCESS_TOKEN: 'accessToken',
   REFRESH_TOKEN: 'refreshToken',
   USER: 'user',
-  THEME: 'theme',
 }
 
-export const API_CONFIG = {
-  TIMEOUT: 10000,
-  RETRY_ATTEMPTS: 3,
-  RETRY_DELAY: 1000,
-}
+export const FITTRACK_ROLES = [
+  'Super Admin',
+  'User',
+  'Service Provider Admin',
+  'Master Login',
+] as const
+
+/** Display names for account types; the raw values are never shown. */
+export const USER_TYPE_LABELS = {
+  fittrack_user: 'FitTrack User',
+  staff: 'Staff',
+  member: 'Member',
+} as const

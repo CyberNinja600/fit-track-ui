@@ -1,84 +1,46 @@
+import { buttonClass } from '../lib/styles'
+import { Link } from 'react-router-dom'
 import { Layout } from '../components/Layout'
-import { useAuthStore } from '../store/authStore'
-import { Button } from '../components/Button'
-import { ProgramCard } from '../features/programs/components/ProgramCard'
-import { Plus } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
-import { staticPrograms } from '../data/staticFitTrackData'
+import { Icon } from '../components/Icon'
+import { Notice, PageHeader, Table } from '../components/ui'
+import { API_ENDPOINTS, ROUTES } from '../constants'
+import { useList } from '../lib/useApi'
+import { usePermissions } from '../lib/usePermissions'
+import type { Program } from '../features/programs/api/programs'
 
 export const Programs = () => {
-  const navigate = useNavigate()
-  const { user } = useAuthStore()
-  const programs = staticPrograms
-
-  const userPrograms = user?.role === 'member' ? [] : programs
-  const availablePrograms = programs.filter((p) => !p.members?.some((m) => m.id === user?.id))
-  const joinedPrograms = programs.filter((p) => p.members?.some((m) => m.id === user?.id))
+  const { managePrograms, isMember } = usePermissions()
+  const programs = useList<Program>(API_ENDPOINTS.PROGRAM_LIST)
 
   return (
     <Layout>
-      <div className="space-y-8">
-        <div className="flex justify-between items-center">
-          <h1 className="text-3xl font-bold">Programs</h1>
-          {(user?.role === 'trainer' || !user) && (
-            <Button onClick={() => navigate('/programs/create')} className="flex items-center gap-2">
-              <Plus className="w-4 h-4" />
-              Create Program
-            </Button>
+      <div className="space-y-6">
+        <PageHeader title="Programs & Training" subtitle={isMember ? 'Programs assigned to you' : "Your provider's programs"}>
+          {managePrograms && (
+            <Link
+              to={ROUTES.CREATE_PROGRAM}
+              className={buttonClass('primary')}
+            >
+              <Icon name="plus" /> Create Program
+            </Link>
           )}
-        </div>
+        </PageHeader>
+        <Notice error={programs.error} />
 
-        <>
-            {(user?.role === 'trainer' || !user) && userPrograms.length > 0 && (
-              <div>
-                <h2 className="text-2xl font-bold mb-4">{user?.role === 'trainer' ? 'My Programs' : 'Static Programs'}</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {userPrograms.map((program) => (
-                    <ProgramCard
-                      key={program.id}
-                      program={program}
-                      canEdit
-                      onEdit={(id) => navigate(`/programs/${id}/edit`)}
-                      onDelete={(id) => console.log(`Static delete clicked for program ${id}`)}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {joinedPrograms.length > 0 && (
-              <div>
-                <h2 className="text-2xl font-bold mb-4">My Joined Programs</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {joinedPrograms.map((program) => (
-                    <ProgramCard key={program.id} program={program} />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {availablePrograms.length > 0 && user?.role === 'member' && (
-              <div>
-                <h2 className="text-2xl font-bold mb-4">Available Programs</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {availablePrograms.map((program) => (
-                    <ProgramCard
-                      key={program.id}
-                      program={program}
-                      canJoin
-                      onJoin={(id) => console.log(`Static join clicked for program ${id}`)}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {programs.length === 0 && (
-              <div className="text-center py-12">
-                <p className="text-gray-600">No programs available yet</p>
-              </div>
-            )}
-          </>
+        <Table head={['Name', 'Description', 'Enrollment code', '']} empty={programs.isLoading ? 'Loading…' : !programs.data?.length && 'No programs yet.'}>
+          {programs.data?.map((program) => (
+            <tr key={program.id}>
+              <td>{program.name}</td>
+              <td>{program.description || '—'}</td>
+              <td className="tabular-nums">{program.enrollment_code}</td>
+              <td className="text-right">
+                <Link to={`${ROUTES.PROGRAMS}/${program.id}`} className="text-link hover:underline">
+                  Open
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </Table>
       </div>
     </Layout>
   )

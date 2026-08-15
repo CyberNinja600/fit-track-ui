@@ -1,7 +1,8 @@
-import { useNavigate } from 'react-router-dom'
-import { useAuthStore } from '../store/authStore'
+import { ROUTES } from '../constants'
 import { useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { LoginForm } from '../features/auth/components/LoginForm'
+import { useAuthStore } from '../store/authStore'
 
 export const Login = () => {
   const navigate = useNavigate()
@@ -9,32 +10,9 @@ export const Login = () => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/dashboard')
+      navigate(ROUTES.DASHBOARD)
     }
   }, [isAuthenticated, navigate])
 
-return (
-  <div className="relative min-h-screen bg-background text-on-background font-body-md overflow-hidden">
-    <div className="fixed inset-0 terminal-grid z-0 opacity-40" />
-    <div className="scanline" />
-
-    <main className="relative z-20 flex min-h-screen items-center justify-center px-margin-mobile md:px-margin-desktop py-8">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center justify-center p-unit bg-primary-container/10 border border-outline-variant mb-4">
-            <span className="material-symbols-outlined text-primary">terminal</span>
-          </div>
-          <h1 className="font-display-lg text-headline-lg-mobile md:text-display-lg text-primary uppercase glitch-hover">
-            FitTracker
-          </h1>
-          <p className="font-data-mono text-data-mono text-on-surface-variant mt-2 tracking-widest uppercase">
-            Your personal fitness companion
-          </p>
-        </div>
-
-        <LoginForm />
-      </div>
-    </main>
-  </div>
-)
+  return <LoginForm />
 }

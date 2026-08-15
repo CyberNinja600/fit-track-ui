@@ -1,4 +1,4 @@
-export type BuilderNavKey = 'dashboard' | 'programs' | 'calendar' | 'clients' | 'analytics' | 'support' | 'logout'
+export type BuilderNavKey = 'dashboard' | 'programs' | 'clients' | 'analytics' | 'support' | 'logout'
 export type TopNavKey = 'builder' | 'library'
 export type MobileNavKey = 'home' | 'build' | 'schedule' | 'profile'
 export type TaskKind = 'workout' | 'nutrition' | 'rest'
@@ -33,7 +33,6 @@ export interface LibraryItem {
 export const sidebarItems: Array<{ key: BuilderNavKey; label: string; icon: string }> = [
   { key: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
   { key: 'programs', label: 'Programs', icon: 'architecture' },
-  { key: 'calendar', label: 'Calendar', icon: 'calendar_month' },
   { key: 'clients', label: 'Clients', icon: 'group' },
   { key: 'analytics', label: 'Analytics', icon: 'monitoring' },
 ]

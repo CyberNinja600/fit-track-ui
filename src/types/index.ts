@@ -1,65 +1,45 @@
-export type UserRole = 'member' | 'trainer'
-
 export interface User {
-  id: string
-  email: string
-  name: string
-  role: UserRole
-  createdAt: string
+  id: string;
+  name: string;
+  email: string;
+  username: string;
+  user_type: 'fittrack_user' | 'staff' | 'member';
+  service_provider_id?: number;
+  service_provider?: Pick<ServiceProvider, 'id' | 'name' | 'code' | 'is_diet_enabled' | 'is_billing_enabled'> | null;
+  is_locked: boolean;
+  roles: string[];
+  created_at: string;
 }
 
-export interface Program {
-  id: string
-  name: string
-  description: string
-  trainerId: string
-  trainer?: User
-  weeks: number
-  members: User[]
-  createdAt: string
-  updatedAt: string
+export interface AuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: User;
 }
 
-export interface Week {
-  id: string
-  programId: string
-  weekNumber: number
-  startDate: string
-  endDate: string
-  days: Day[]
+export interface ServiceProvider {
+  id: number;
+  name: string;
+  code: string;
+  type?: 'fittrack_admin' | 'regular';
+  location?: string;
+  description?: string;
+  is_diet_enabled: boolean;
+  is_billing_enabled: boolean;
 }
 
-export interface Day {
-  id: string
-  weekId: string
-  dayOfWeek: number // 0 = Saturday, 5 = Friday
-  date: string
-  tasks: Task[]
+export interface Trainer {
+  id: number;
+  name: string;
 }
 
-export interface Task {
-  id: string
-  dayId: string
-  title: string
-  description: string
-  sets?: number
-  reps?: number
-  weight?: string
-  duration?: string
-  notes?: string
-  completedBy: string[] // Array of member IDs who completed
-  createdAt: string
-  updatedAt: string
+export interface Member extends User {
+  trainers: { id: string; name: string; is_primary: boolean }[];
 }
 
-export interface AuthToken {
-  accessToken: string
-  refreshToken: string
-  expiresIn: number
-}
-
-export interface ApiResponse<T> {
-  data: T
-  message?: string
-  status: number
+export interface RoleTemplate {
+  id: number;
+  name: string;
+  roles: string[];
+  service_provider_id: number;
 }

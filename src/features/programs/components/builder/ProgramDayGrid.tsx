@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Icon } from '../../../../components/Icon'
 import type { BuilderDay, BuilderTask, SlotKind } from './programBuilderData'
 
 interface ProgramDayGridProps {
@@ -6,13 +7,13 @@ interface ProgramDayGridProps {
 }
 
 const getTaskAccentClassName = (kind: BuilderTask['kind']) => {
-  if (kind === 'nutrition') return 'text-tertiary'
+  if (kind === 'nutrition') return 'text-warning'
   return 'text-primary'
 }
 
 const getTaskBorderClassName = (kind: BuilderTask['kind']) => {
-  if (kind === 'nutrition') return 'hover:border-tertiary'
-  return 'hover:border-primary'
+  if (kind === 'nutrition') return 'hover:border-warning'
+  return 'hover:border-accent'
 }
 
 const TaskCard = ({ task }: { task: BuilderTask }) => {
@@ -20,17 +21,17 @@ const TaskCard = ({ task }: { task: BuilderTask }) => {
 
   if (task.kind === 'rest') {
     return (
-      <div className="bg-surface/50 p-3 border border-surface-stroke border-dashed rounded-lg flex items-center justify-center h-24 grayscale">
-        <span className="font-data-mono text-[10px] text-outline">{task.title}</span>
+      <div className="bg-sidebar p-3 border border-default border-dashed rounded-lg flex items-center justify-center h-24 ">
+        <span className="tabular-nums text-[10px] text-muted">{task.title}</span>
       </div>
     )
   }
 
   return (
     <div
-      className={`bg-surface p-3 border border-surface-stroke rounded-lg group ${getTaskBorderClassName(
+      className={`bg-surface p-3 border border-default rounded-lg group ${getTaskBorderClassName(
         task.kind,
-      )} transition-all cursor-grab active:cursor-grabbing ${isDragging ? 'drag-preview -rotate-1 scale-[0.98]' : ''}`}
+      )} transition-all cursor-grab active:cursor-grabbing ${isDragging ? 'opacity-50 -rotate-1 scale-[0.98]' : ''}`}
       onMouseDown={() => setIsDragging(true)}
       onMouseUp={() => setIsDragging(false)}
       onMouseLeave={() => setIsDragging(false)}
@@ -38,17 +39,17 @@ const TaskCard = ({ task }: { task: BuilderTask }) => {
       onTouchEnd={() => setIsDragging(false)}
     >
       <div className="flex justify-between items-start mb-2">
-        <span className={`font-label-sm uppercase text-[10px] ${getTaskAccentClassName(task.kind)}`}>
+        <span className={`font-medium uppercase text-[10px] ${getTaskAccentClassName(task.kind)}`}>
           {task.kind === 'nutrition' ? 'Nutrition' : 'Workout'}
         </span>
-        <span className="material-symbols-outlined text-[16px] text-on-surface-variant">more_vert</span>
+        <Icon name="chevron-right" className="text-muted" />
       </div>
-      <h4 className="font-headline-lg-mobile text-sm mb-1">{task.title}</h4>
-      <p className="text-on-surface-variant text-[11px] font-data-mono">{task.meta}</p>
+      <h4 className="font-medium text-sm mb-1">{task.title}</h4>
+      <p className="text-secondary text-[11px] tabular-nums">{task.meta}</p>
       {task.tags && (
         <div className="mt-3 flex gap-1">
           {task.tags.map((tag) => (
-            <span key={tag} className="px-2 py-0.5 bg-surface-container-highest text-[9px] rounded font-data-mono">
+            <span key={tag} className="px-2 py-0.5 bg-surface-subtle text-[9px] rounded tabular-nums">
               {tag}
             </span>
           ))}
@@ -64,38 +65,36 @@ const DropSlot = ({ kind }: { kind: SlotKind }) => {
   return (
     <button
       type="button"
-      className={`w-full border-2 border-dashed border-outline-variant/30 rounded-lg p-4 flex flex-col items-center justify-center gap-2 transition-all cursor-pointer group ${
-        isDiet ? 'hover:border-tertiary/50 hover:bg-tertiary/5' : 'hover:border-primary/50 hover:bg-primary/5'
+      className={`w-full border-2 border-dashed border-strong rounded-lg p-4 flex flex-col items-center justify-center gap-2 transition-all cursor-pointer group ${
+        isDiet ? 'hover:border-warning-border hover:bg-warning-bg' : 'hover:border-strong hover:bg-surface-subtle'
       }`}
     >
-      <span className={`material-symbols-outlined text-outline ${isDiet ? 'group-hover:text-tertiary' : 'group-hover:text-primary'}`}>
-        {isDiet ? 'restaurant' : 'add_circle'}
-      </span>
-      <span className={`font-data-mono text-[10px] text-outline ${isDiet ? 'group-hover:text-tertiary' : 'group-hover:text-primary'}`}>
-        {isDiet ? 'ASSIGN_DIET' : 'ASSIGN_TASK'}
+      <Icon name={isDiet ? 'clipboard' : 'plus'} className="text-muted" />
+      <span className={`tabular-nums text-[10px] text-muted ${isDiet ? 'group-hover:text-warning' : 'group-hover:text-primary'}`}>
+        {isDiet ? 'Assign diet' : 'Assign task'}
       </span>
     </button>
   )
 }
 
 export const ProgramDayGrid = ({ days }: ProgramDayGridProps) => (
-  <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
-    <div className="flex h-full min-w-max gap-4 overflow-x-auto overflow-y-hidden p-gutter custom-scrollbar">
+  <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-canvas">
+    <div className="flex h-full min-w-max gap-4 overflow-x-auto overflow-y-hidden p-4 ">
       {days.map((day) => (
         <div key={day.id} className={`w-72 flex flex-col h-full ${day.faded ? 'opacity-80' : ''}`}>
           <div className="mb-4 flex items-center justify-between px-2">
-            <span className="font-data-mono text-xs font-bold text-on-surface-variant tracking-widest uppercase">
+            <span className="tabular-nums text-xs font-bold text-secondary tracking-widest uppercase">
               {day.label}
             </span>
             <span
-              className={`text-[10px] font-data-mono bg-surface-container-highest px-1.5 py-0.5 rounded ${
-                day.faded ? 'text-on-surface-variant' : 'text-primary'
+              className={`text-[10px] tabular-nums bg-surface-subtle px-1.5 py-0.5 rounded ${
+                day.faded ? 'text-secondary' : 'text-primary'
               }`}
             >
               {day.dayNumber}
             </span>
           </div>
-          <div className="flex-1 bg-surface-container-low border border-surface-stroke rounded-xl p-3 space-y-3 overflow-y-auto custom-scrollbar shadow-sm">
+          <div className="flex-1 bg-sidebar border border-default rounded-xl p-3 space-y-3 overflow-y-auto  ">
             {day.tasks.map((task) => (
               <TaskCard key={task.id} task={task} />
             ))}

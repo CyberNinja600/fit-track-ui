@@ -1,96 +1,145 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Input } from '../../../components/Input'
-import { Card, CardContent } from '../../../components/Card'
-import { Alert } from '../../../components/Alert'
-import { useLogin } from '../../../hooks/useAuth'
-
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useLogin, useLookupUser } from '../../../hooks/useAuth'
+import { AuthShell } from '../../../components/AuthShell'
+import { Icon } from '../../../components/Icon'
+import { Btn, Field, Notice } from '../../../components/ui'
+import { ROUTES, USER_TYPE_LABELS } from '../../../constants'
 
 export const LoginForm = () => {
-  const [email, setEmail] = useState('')
+  const [step, setStep] = useState<'identifier' | 'credentials'>('identifier')
+  const [identifier, setIdentifier] = useState('')
+  const [userType, setUserType] = useState<'fittrack_user' | 'staff' | 'member' | null>(null)
+  const [requiresProviderCode, setRequiresProviderCode] = useState(false)
+  const [providerCode, setProviderCode] = useState('')
   const [password, setPassword] = useState('')
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
+  const [errors, setErrors] = useState<{
+    identifier?: string
+    providerCode?: string
+    password?: string
+  }>({})
   const navigate = useNavigate()
-  const { mutate: login, isPending, error } = useLogin()
 
-  const validateForm = () => {
-    const newErrors: typeof errors = {}
-    if (!email) newErrors.email = 'Email is required'
-    if (!password) newErrors.password = 'Password is required'
-    setErrors(newErrors)
-    return Object.keys(newErrors).length === 0
-  }
+  const {
+    mutate: lookupUser,
+    isPending: isLookingUp,
+    error: lookupError,
+    reset: resetLookup,
+  } = useLookupUser()
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const {
+    mutate: login,
+    isPending: isLoggingIn,
+    error: loginError,
+    reset: resetLogin,
+  } = useLogin()
+
+  const handleLookupSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (validateForm()) {
-      login({ email, password }, { onSuccess: () => navigate('/dashboard') })
+    const trimmed = identifier.trim()
+    if (!trimmed) {
+      setErrors({ identifier: 'Email or username is required' })
+      return
     }
+
+    setErrors({})
+    resetLogin()
+    lookupUser(trimmed, {
+      onSuccess: (res) => {
+        const data = res?.data
+        setIdentifier(trimmed)
+        setUserType(data?.user_type ?? null)
+        setRequiresProviderCode(Boolean(data?.requires_provider_code))
+        setStep('credentials')
+      },
+    })
   }
+
+  const handleLoginSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const newErrors: typeof errors = {}
+    const trimmedProviderCode = providerCode.trim()
+
+    if (requiresProviderCode && !trimmedProviderCode) {
+      newErrors.providerCode = 'Provider code is required'
+    }
+    if (!password) {
+      newErrors.password = 'Password is required'
+    }
+
+    setErrors(newErrors)
+    if (Object.keys(newErrors).length > 0) return
+
+    login(
+      {
+        identifier: identifier.trim(),
+        password,
+        ...(requiresProviderCode ? { service_provider_code: trimmedProviderCode } : {}),
+      },
+      { onSuccess: () => navigate(ROUTES.DASHBOARD) }
+    )
+  }
+
+  const handleChangeIdentifier = () => {
+    setStep('identifier')
+    setUserType(null)
+    setRequiresProviderCode(false)
+    setProviderCode('')
+    setPassword('')
+    setErrors({})
+    resetLookup()
+    resetLogin()
+  }
+
+  const activeError = step === 'identifier' ? lookupError : loginError
 
   return (
-    <Card className="w-full max-w-md bg-surface-elevated border border-surface-stroke relative overflow-hidden group">
-      {/* <CardHeader>
-        <CardTitle>Login</CardTitle>
-      </CardHeader> */}
-      <div className ="absolute top-0 left-0 w-8 h-px bg-primary"></div>
-      <div className ="absolute top-0 left-0 w-px h-8 bg-primary"></div>
-      <div className ="absolute bottom-0 right-0 w-8 h-px bg-primary"></div>
-      <div className ="absolute bottom-0 right-0 w-px h-8 bg-primary"></div>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4 ">
-          {error && <Alert variant="error" title="Login failed" children={(error as any).response?.data?.message || 'Please try again'} />}
-
-          
-          <div className="relative w-full ">
-            <span className="absolute left-3 top-[53%] material-symbols-outlined text-on-surface-variant flex h-auto items-center justify-center">
-              <div className="text-sm  flex  items-center justify-center">alternate_email</div>
-            </span>
-
-            <Input
-              label="Identity_Handle"
-              labelClassName="block text-sm font-medium text-gray-700 mb-1 text-label-sm text-primary uppercase font-data-mono"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              error={errors.email}
-              placeholder="USER@KERNEL.IO"
-              className="w-full bg-surface-container-lowest border border-outline-variant text-on-surface focus:border-primary focus:ring-1 focus:ring-primary/30 py-3 pl-8 pr-4 rounded-none font-mono transition-all"
-            />
-          </div>
-
-          <div className="relative w-full font-stretch-extra-condensed">
-            <span className="absolute left-3 top-[53%] material-symbols-outlined text-on-surface-variant flex h-auto items-center justify-center ">
-              <div className="text-sm  flex  items-center justify-center">key</div>
-            </span>
-          <Input
-            label="Access Cipher"
-            labelClassName="block text-sm font-medium text-gray-700 mb-1 text-label-sm text-primary uppercase font-data-mono"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            error={errors.password}
-            placeholder="••••••••"
-            className="w-full bg-surface-container-lowest border border-outline-variant text-on-surface focus:border-primary focus:ring-1 focus:ring-primary/30 py-3 pl-8 pr-4 rounded-none font-mono transition-all"
-          />
-          </div>
-
-            <button type="submit" disabled={isPending} className="w-full bg-primary-container text-on-primary-container font-headline-lg-mobile md:font-headline-lg py-4 border border-primary/50 hover:bg-primary-container/80 active:scale-95 transition-all flex items-center justify-center gap-3 disabled:cursor-not-allowed disabled:opacity-70">
-              <span className="material-symbols-outlined">{isPending ? 'progress_activity' : 'login'}</span>{isPending ? 'Signing in...' : 'Sign In'}
-            </button>
-
-          <div className="text-center">
-            <p className="text-gray-600 font-data-mono text-[9px] uppercase">
-              Version 1.0.0 - &copy; 2024 FitTracker. All rights reserved.
-            </p>
-          </div>
-          <p className="font-body-md">
-                    Don't have an account?{' '}
-                    <button type="button" onClick={() => navigate('/register')} className="text-primary font-medium hover:underline underline-offset-4 ml-1"> Register </button>
-          </p>
+    <AuthShell
+      title="Sign in"
+      subtitle={
+        step === 'identifier'
+          ? 'Enter your email or username.'
+          : requiresProviderCode
+            ? 'Provider code and password required.'
+            : 'Enter your password to continue.'
+      }
+      footer={<>No account? <Link to={ROUTES.REGISTER} className="text-link">Register</Link></>}
+    >
+      {step === 'identifier' ? (
+        <form onSubmit={handleLookupSubmit} noValidate className="space-y-4">
+          <Notice error={activeError} />
+          <Field label="Email or username" id="identifier" autoFocus placeholder="user@example.com or username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} />
+          {errors.identifier && <p className="text-xs text-danger">{errors.identifier}</p>}
+          <Btn type="submit" tone="primary" className="w-full py-2" disabled={isLookingUp}>
+            {isLookingUp ? 'Checking…' : <>Continue <Icon name="arrow-right" /></>}
+          </Btn>
         </form>
-      </CardContent>
-    </Card>
-    
+      ) : (
+        <form onSubmit={handleLoginSubmit} noValidate className="space-y-4">
+          <Notice error={activeError} />
+
+          <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-subtle px-3 py-2">
+            <div className="min-w-0">
+              <p className="text-[11px] text-muted">Account{userType ? ` · ${USER_TYPE_LABELS[userType]}` : ''}</p>
+              <p className="truncate text-[13px] font-medium">{identifier}</p>
+            </div>
+            <button type="button" onClick={handleChangeIdentifier} className="shrink-0 text-xs text-link">Change</button>
+          </div>
+
+          {requiresProviderCode && (
+            <>
+              <Field label="Provider code" id="providerCode" autoFocus placeholder="e.g. FTRACK-FTK" className="uppercase" value={providerCode} onChange={(e) => setProviderCode(e.target.value)} />
+              {errors.providerCode && <p className="text-xs text-danger">{errors.providerCode}</p>}
+            </>
+          )}
+          <Field label="Password" id="password" type="password" autoFocus={!requiresProviderCode} value={password} onChange={(e) => setPassword(e.target.value)} />
+          {errors.password && <p className="text-xs text-danger">{errors.password}</p>}
+
+          <Btn type="submit" tone="primary" className="w-full py-2" disabled={isLoggingIn}>
+            {isLoggingIn ? 'Signing in…' : 'Sign in'}
+          </Btn>
+        </form>
+      )}
+    </AuthShell>
   )
 }

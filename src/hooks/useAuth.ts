@@ -1,62 +1,64 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { authApi } from '../api/auth'
+import { authApi, type LoginInput } from '../api/auth'
 import { useAuthStore } from '../store/authStore'
 import { STORAGE_KEYS } from '../constants'
 
+const applyAuthPayload = (payload: { data: any }) => {
+  const data = payload?.data
+  if (data?.accessToken && data?.refreshToken) {
+    localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, data.accessToken)
+    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, data.refreshToken)
+  }
+  if (data?.user) {
+    localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(data.user))
+    useAuthStore.getState().setUser(data.user)
+    useAuthStore.getState().setTokens(data.accessToken, data.refreshToken)
+  }
+}
+
+export const useLookupUser = () => {
+  return useMutation({
+    mutationFn: async (identifier: string) => {
+      return authApi.lookup(identifier)
+    },
+  })
+}
+
 export const useLogin = () => {
   const queryClient = useQueryClient()
-  const { setUser, setError } = useAuthStore()
 
   return useMutation({
-    mutationFn: async ({ email, password }: { email: string; password: string }) => {
-      const response = await authApi.login(email, password)
-      return response.data
+    mutationFn: async (input: LoginInput) => {
+      return authApi.login(input)
     },
     onSuccess: (payload) => {
-      const tokenData = payload as { accessToken?: string; refreshToken?: string; user?: any }
-      localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, tokenData.accessToken || '')
-      localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, tokenData.refreshToken || '')
-      if (tokenData.user) {
-        setUser(tokenData.user)
-      }
+      applyAuthPayload(payload)
       queryClient.invalidateQueries({ queryKey: ['user'] })
     },
     onError: (error: any) => {
-      setError(error.response?.data?.message || 'Login failed')
+      useAuthStore.getState().setError(error.response?.data?.message || 'Login failed')
     },
   })
 }
 
 export const useRegister = () => {
   const queryClient = useQueryClient()
-  const { setUser, setError } = useAuthStore()
 
   return useMutation({
-    mutationFn: async ({
-      email,
-      password,
-      name,
-      role,
-    }: {
+    mutationFn: async (input: {
+      name: string
+      username: string
       email: string
       password: string
-      name: string
-      role: 'member' | 'trainer'
     }) => {
-      const response = await authApi.register(email, password, name, role)
-      return response.data
+      return authApi.register(input)
     },
     onSuccess: (payload) => {
-      const tokenData = payload as { accessToken?: string; refreshToken?: string; user?: any }
-      localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, tokenData.accessToken || '')
-      localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, tokenData.refreshToken || '')
-      if (tokenData.user) {
-        setUser(tokenData.user)
-      }
+      applyAuthPayload(payload)
       queryClient.invalidateQueries({ queryKey: ['user'] })
     },
     onError: (error: any) => {
-      setError(error.response?.data?.message || 'Registration failed')
+      useAuthStore.getState().setError(error.response?.data?.message || 'Registration failed')
     },
   })
 }
@@ -66,6 +68,9 @@ export const useMe = () => {
     queryKey: ['user'],
     queryFn: async () => {
       const response = await authApi.getMe()
+      if (response.data) {
+        useAuthStore.getState().setUser(response.data)
+      }
       return response.data
     },
     retry: 1,
@@ -75,15 +80,18 @@ export const useMe = () => {
 
 export const useLogout = () => {
   const queryClient = useQueryClient()
-  const { logout: logoutStore } = useAuthStore()
 
   return useMutation({
     mutationFn: async () => {
       return await authApi.logout()
     },
     onSuccess: () => {
-      logoutStore()
-      queryClient.invalidateQueries()
+      useAuthStore.getState().logout()
+      queryClient.clear()
+    },
+    onError: () => {
+      useAuthStore.getState().logout()
+      queryClient.clear()
     },
   })
 }
